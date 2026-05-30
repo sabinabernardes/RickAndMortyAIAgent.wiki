@@ -30,9 +30,9 @@ O app suporta tema claro e escuro, seguindo automaticamente a configuração do 
 
 | | Dark | Light |
 |---|:---:|:---:|
-| **Home** | ![Home dark](assets/home_grid.png) | ![Home light](assets/home_light.png) |
-| **Detalhes** | — | ![Detalhes light](assets/detail_light.png) |
-| **Chat** | ![Chat dark](assets/chat_empty.png) | ![Chat light](assets/chat_light.png) |
+| **Home** | <img src="assets/home_grid.png" width="220"> | <img src="assets/home_light.png" width="220"> |
+| **Detalhes** | <img src="assets/detail_dark.png" width="220"> | <img src="assets/detail_light.png" width="220"> |
+| **Chat** | <img src="assets/chat_empty.png" width="220"> | <img src="assets/chat_light.png" width="220"> |
 
 ## Stack
 

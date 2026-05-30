@@ -82,29 +82,31 @@ Se a pergunta for genérica — _"quem é o Evil Morty?"_ — o Gemini só respo
 
 ### Tela do chat
 
+### Tela do chat
+
 | Chat vazio | Resposta só de texto |
 |:----------:|:--------------------:|
-| ![Chat vazio](assets/chat_empty.png) | ![Resposta de texto](assets/chat_text_response.png) |
+| <img src="assets/chat_empty.png" width="240"> | <img src="assets/chat_text_response.png" width="240"> |
 
 ### Fluxo agêntico — abrir personagem
 
 Comando: _"mostra o Rick Sanchez"_ → Rick responde e o app navega automaticamente para a tela de detalhes.
 
-![show_character flow](assets/chat_show_character.gif)
+<img src="assets/chat_show_character.gif" width="300">
 
 ### Resultado: tela de detalhes aberta pelo chat
 
-![Tela de detalhes após comando agêntico](assets/detail_after_agent.png)
+<img src="assets/detail_after_agent.png" width="240">
 
 ### Fluxo agêntico — buscar personagens
 
 Comando: _"quero ver todas as Beths"_ → Home abre com a busca aplicada.
 
-![search_characters flow](assets/chat_search_characters.gif)
+<img src="assets/chat_search_characters.gif" width="300">
 
 ### Resultado: Home com busca aplicada pelo chat
 
-![Home filtrado por Beth](assets/home_search_beth.png)
+<img src="assets/home_search_beth.png" width="240">
 
 ---
 
