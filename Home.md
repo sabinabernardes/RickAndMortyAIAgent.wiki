@@ -26,7 +26,13 @@ O app tem três telas principais:
 | Detalhes | `:feature:character_details` | Perfil completo + lista de episódios |
 | Chat | `:feature:chat` | Chat com Rick AI — responde e abre telas do app |
 
-![Home — grid de personagens](assets/home_grid.png)
+O app suporta tema claro e escuro, seguindo automaticamente a configuração do sistema.
+
+| | Dark | Light |
+|---|:---:|:---:|
+| **Home** | ![Home dark](assets/home_grid.png) | ![Home light](assets/home_light.png) |
+| **Detalhes** | — | ![Detalhes light](assets/detail_light.png) |
+| **Chat** | ![Chat dark](assets/chat_empty.png) | ![Chat light](assets/chat_light.png) |
 
 ## Stack
 
