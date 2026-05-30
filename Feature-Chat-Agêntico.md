@@ -78,6 +78,32 @@ Se a pergunta for genérica — _"quem é o Evil Morty?"_ — o Gemini só respo
 
 ---
 
+## Demonstração
+
+### Tela do chat
+
+| Chat vazio | Resposta só de texto |
+|:----------:|:--------------------:|
+| ![Chat vazio](assets/chat_empty.png) | ![Resposta de texto](assets/chat_text_response.png) |
+
+### Fluxo agêntico — abrir personagem
+
+Comando: _"mostra o Rick Sanchez"_ → Rick responde e o app navega automaticamente para a tela de detalhes.
+
+![show_character flow](assets/chat_show_character.gif)
+
+### Resultado: tela de detalhes aberta pelo chat
+
+![Tela de detalhes após comando agêntico](assets/detail_after_agent.png)
+
+### Fluxo agêntico — buscar personagens
+
+Comando: _"quero ver todas as Beths"_ → Home abre com a busca aplicada.
+
+![search_characters flow](assets/chat_search_characters.gif)
+
+---
+
 ## Como o Rick fala — a persona
 
 O app instrui o Gemini a responder com a personalidade do Rick Sanchez. Esse texto é enviado junto com cada mensagem do usuário, antes da pergunta:
