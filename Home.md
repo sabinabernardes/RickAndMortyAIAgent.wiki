@@ -13,6 +13,9 @@ App Android fan-made do universo de Rick and Morty com chat de IA agêntico inte
 - [Core: Navigation](Core-Navigation) — rotas centralizadas e fluxo de navegação
 - [Core: Network](Core-Network) — cliente HTTP, retry com backoff e tratamento de erros
 
+**Engenharia:**
+- [Documentação de Engenharia](Documentação-de-Engenharia) — rules, specs (SDDs) e ADRs
+
 ## Visão Geral
 
 O app tem três telas principais:
