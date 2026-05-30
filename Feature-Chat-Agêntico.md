@@ -188,6 +188,76 @@ O modelo **não executa o código** — ele devolve uma instrução estruturada.
 
 ---
 
+## O que o Gemini devolve — estrutura da resposta
+
+A resposta do SDK (`GenerateContentResponse`) pode conter duas partes independentes:
+
+**Caso 1 — Só texto** (pergunta genérica)
+```
+GenerateContentResponse
+  └── candidates[0]
+        └── content
+              └── TextPart("Evil Morty é uma versão sombria do Morty...")
+```
+
+**Caso 2 — Texto + função** (comando agêntico com comentário)
+```
+GenerateContentResponse
+  └── candidates[0]
+        └── content
+              ├── TextPart("Aí está o seu Rick, Morty. *burp*")
+              └── FunctionCallPart(
+                      name = "show_character",
+                      args = { "name": "Rick Sanchez" }
+                  )
+```
+
+**Caso 3 — Só função** (Gemini decide não gerar texto)
+```
+GenerateContentResponse
+  └── candidates[0]
+        └── content
+              └── FunctionCallPart(
+                      name = "search_characters",
+                      args = { "query": "Beth" }
+                  )
+```
+
+O SDK expõe duas propriedades de conveniência no objeto de resposta:
+
+| Propriedade | Tipo | O que retorna |
+|-------------|------|---------------|
+| `response.text` | `String?` | Texto concatenado de todos os `TextPart`, ou `null` se não houver |
+| `response.functionCalls` | `List<FunctionCallPart>` | Lista de todas as chamadas de função, ou lista vazia |
+
+O app mapeia isso para `ToolResponse`, que é o modelo interno da camada de dados:
+
+```kotlin
+// ChatDataSourceImpl.kt
+val response = model.generateContent(prompt)
+return ToolResponse(
+    text = response.text,                          // String? — null se não há texto
+    functionCalls = response.functionCalls.map {   // List<FunctionCallData>
+        FunctionCallData(name = it.name, args = it.args)
+    }
+)
+
+// ToolResponse.kt
+data class ToolResponse(
+    val text: String?,
+    val functionCalls: List<FunctionCallData>
+)
+
+data class FunctionCallData(
+    val name: String,
+    val args: Map<String, String?>   // args são strings simples, não JsonElement
+)
+```
+
+> **Detalhe importante:** `FunctionCallPart.args` no SDK 0.9.0 é `Map<String, String?>` — strings simples, não `JsonElement`. Isso é diferente de outras versões do SDK e de outras linguagens.
+
+---
+
 ## Fluxo completo — Diagrama de Sequência
 
 ```mermaid
