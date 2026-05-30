@@ -1,24 +1,75 @@
 # Feature: Chat Agêntico
 
-O chat usa **Gemini Function Calling** para ir além de responder texto: o modelo de IA identifica a intenção do usuário e emite chamadas de função estruturadas que o app intercepta para acionar navegação real.
+## O que é isso, em linguagem simples
+
+Imagine que você está conversando com um assistente. Em um chat normal, você pergunta algo e ele te responde com texto — só isso. Ele fala, mas não faz nada.
+
+O chat agêntico é diferente: além de responder, o assistente **age**. Você digita _"me mostra o Morty"_ e duas coisas acontecem ao mesmo tempo — o Rick responde com uma frase irônica **e** o app abre automaticamente a tela do Morty Smith. Sem você precisar procurar nada.
+
+É como a diferença entre perguntar para alguém _"onde fica a cozinha?"_ e essa pessoa te levar lá.
 
 ---
 
-## O que é Function Calling?
+## O que acontece quando você manda uma mensagem
 
-Em um chat normal, o modelo de linguagem só devolve texto. Com Function Calling, você declara funções que o modelo pode "chamar" — ele não executa o código, mas devolve uma instrução estruturada dizendo _qual função chamar e com quais argumentos_. O app recebe essa instrução e executa a ação correspondente.
+```mermaid
+flowchart LR
+    A(["👤 Você digita\n'me mostra o Morty'"])
+    B(["🤖 Rick AI entende\na intenção"])
+    C(["🔍 App busca\no Morty na API"])
+    D(["💬 Rick responde\ncom texto"])
+    E(["📱 App abre\na tela do Morty"])
 
+    A --> B
+    B --> C
+    C --> D
+    C --> E
 ```
-Sem Function Calling:
-  Usuário → [LLM] → Texto
 
-Com Function Calling:
-  Usuário → [LLM] → Texto  +  FunctionCall { nome, argumentos }
-                              ↓
-                         App executa a ação
+Tudo isso acontece em segundos, de forma automática. Você só digitou — o resto foi o app trabalhando nos bastidores.
+
+---
+
+## Como a IA sabe que deve abrir uma tela?
+
+O Gemini não executa código. O que ele faz é ler a sua mensagem e decidir: _"essa pessoa quer ver um personagem específico — vou sinalizar isso"_. Ele devolve uma instrução estruturada (um JSON com nome e argumentos) que o app interpreta e executa.
+
+```mermaid
+flowchart TD
+    MSG["'me mostra o Rick Sanchez'"]
+
+    subgraph GEMINI ["Gemini 2.5 Flash"]
+        ENTENDE["entende a intenção"]
+        DECIDE["decide chamar\nshow_character"]
+    end
+
+    subgraph APP ["App Android"]
+        BUSCA["busca o personagem\nna API do show"]
+        NAVEGA["abre a tela\nde detalhes"]
+        FALA["exibe a resposta\ndo Rick"]
+    end
+
+    MSG --> ENTENDE --> DECIDE
+    DECIDE --> BUSCA --> NAVEGA
+    DECIDE --> FALA
 ```
 
-Neste app, as funções mapeiam para **navegação**: abrir a tela de um personagem ou filtrar a lista por nome.
+O Gemini conhece duas "ações" que o app sabe executar:
+
+| Ação | Quando é usada | Exemplo de comando |
+|------|---------------|-------------------|
+| Abrir tela de um personagem | Usuário quer ver alguém específico | _"mostra o Rick"_, _"abre o Morty"_ |
+| Filtrar a lista por nome | Usuário quer ver vários personagens | _"lista todas as Beths"_, _"busca personagens robôs"_ |
+
+Se a pergunta for genérica — _"quem é o Evil Morty?"_ — o Gemini só responde com texto, sem acionar nenhuma ação.
+
+---
+
+## Para quem é dev: Function Calling
+
+O mecanismo por trás disso é o **Gemini Function Calling**. Ao criar o modelo, o app declara funções com nome e descrição. O Gemini usa essas descrições para decidir, a cada mensagem, se deve chamar alguma delas.
+
+O modelo **não executa o código** — ele devolve uma instrução estruturada. O app intercepta, executa a ação e segue o fluxo.
 
 ---
 
