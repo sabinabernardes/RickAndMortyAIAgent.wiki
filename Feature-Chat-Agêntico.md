@@ -102,6 +102,10 @@ Comando: _"quero ver todas as Beths"_ → Home abre com a busca aplicada.
 
 ![search_characters flow](assets/chat_search_characters.gif)
 
+### Resultado: Home com busca aplicada pelo chat
+
+![Home filtrado por Beth](assets/home_search_beth.png)
+
 ---
 
 ## Como o Rick fala — a persona

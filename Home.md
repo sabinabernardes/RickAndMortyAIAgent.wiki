@@ -26,6 +26,8 @@ O app tem três telas principais:
 | Detalhes | `:feature:character_details` | Perfil completo + lista de episódios |
 | Chat | `:feature:chat` | Chat com Rick AI — responde e abre telas do app |
 
+![Home — grid de personagens](assets/home_grid.png)
+
 ## Stack
 
 - **Linguagem:** Kotlin
