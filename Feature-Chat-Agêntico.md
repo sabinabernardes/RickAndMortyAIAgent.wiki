@@ -65,6 +65,34 @@ Se a pergunta for genérica — _"quem é o Evil Morty?"_ — o Gemini só respo
 
 ---
 
+## O que o Gemini retorna em cada caso
+
+O Gemini pode devolver três combinações de resposta, e o app trata cada uma diferente:
+
+```mermaid
+flowchart TD
+    MSG(["Mensagem do usuário"])
+    MSG --> GEMINI["Gemini 2.5 Flash"]
+
+    GEMINI --> A["Só texto\n\nex: 'Evil Morty é uma versão sombria\ndo Morty do universo C-137...'"]
+    GEMINI --> B["Texto + ação\n\nex: 'Aí está o seu Rick, Morty. *burp*'\n+ show_character(name='Rick Sanchez')"]
+    GEMINI --> C["Só ação\nsem texto\n\n+ show_character(name='Rick Sanchez')"]
+
+    A --> RA["App exibe o texto\nSem navegação"]
+    B --> RB["App exibe o texto\nNavega para a tela"]
+    C --> RC["App usa texto de fallback\n'Aqui está, Morty. *burp*'\nNavega para a tela"]
+```
+
+| Tipo de resposta | Quando acontece | O que o app faz |
+|-----------------|-----------------|-----------------|
+| Só texto | Pergunta genérica sem intenção de navegação | Exibe a resposta do Rick normalmente |
+| Texto + ação | Comando de navegação — Gemini inclui resposta e função | Exibe o texto E navega para a tela |
+| Só ação | Gemini decide não gerar texto junto | Usa fallback _"Aqui está, Morty. \*burp\*"_ e navega |
+
+O caso mais comum é **texto + ação** — o Rick comenta algo sobre o personagem enquanto o app já está abrindo a tela.
+
+---
+
 ## Exemplos de comandos
 
 | O que você digita | O que o app faz |
