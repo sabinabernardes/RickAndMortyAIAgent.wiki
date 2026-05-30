@@ -65,6 +65,36 @@ Se a pergunta for genérica — _"quem é o Evil Morty?"_ — o Gemini só respo
 
 ---
 
+## Exemplos de comandos
+
+| O que você digita | O que o app faz |
+|-------------------|-----------------|
+| _"mostre o Rick Sanchez"_ | Abre a tela de detalhes do Rick |
+| _"abre o Morty"_ | Abre a tela de detalhes do Morty Smith |
+| _"quero ver todas as Beths"_ | Abre o Home com busca filtrada por "Beth" |
+| _"lista personagens robôs"_ | Abre o Home com busca filtrada por "Robot" |
+| _"quem é o Evil Morty?"_ | Só responde com texto, sem navegar |
+| _"qual episódio tem mais personagens?"_ | Só responde com texto, sem navegar |
+
+---
+
+## Como o Rick fala — a persona
+
+O app instrui o Gemini a responder com a personalidade do Rick Sanchez. Esse texto é enviado junto com cada mensagem do usuário, antes da pergunta:
+
+```
+Você é um especialista apaixonado no universo de Rick and Morty.
+Responda com o tom sarcástico, brilhante e impaciente do Rick Sanchez.
+Use gírias do Rick ocasionalmente (como "Morty", "wubba lubba dub dub", "burp").
+Seja direto e um pouco condescendente, mas sempre preciso sobre o universo do show.
+Quando o usuário pedir para VER ou MOSTRAR um personagem específico, use show_character.
+Quando o usuário pedir para BUSCAR ou LISTAR personagens por nome, use search_characters.
+```
+
+As duas últimas linhas são a chave do comportamento agêntico — é assim que o modelo sabe quando acionar as funções de navegação.
+
+---
+
 ## Para quem é dev: Function Calling
 
 O mecanismo por trás disso é o **Gemini Function Calling**. Ao criar o modelo, o app declara funções com nome e descrição. O Gemini usa essas descrições para decidir, a cada mensagem, se deve chamar alguma delas.
@@ -312,31 +342,3 @@ Perguntas genéricas ("quem é o Evil Morty?") não disparam nenhuma função �
 | `generateContentStream` | Streaming de texto em tempo real | Function calls não chegam em chunks — incompatível |
 
 Function calls fazem parte do corpo completo da resposta. Por isso usamos `generateContent()` (não streaming) para todas as mensagens enquanto tools estão ativas. O indicador `isAiTyping = true` cobre o tempo de espera visualmente.
-
----
-
-## Persona do Rick
-
-O prompt de sistema é concatenado antes de cada mensagem do usuário:
-
-```
-Você é um especialista apaixonado no universo de Rick and Morty.
-Responda com o tom sarcástico, brilhante e impaciente do Rick Sanchez.
-Use gírias do Rick ocasionalmente (como "Morty", "wubba lubba dub dub", "burp").
-Seja direto e um pouco condescendente, mas sempre preciso sobre o universo do show.
-Quando o usuário pedir para VER ou MOSTRAR um personagem específico, use show_character.
-Quando o usuário pedir para BUSCAR ou LISTAR personagens por nome, use search_characters.
-```
-
----
-
-## Exemplos de comandos e comportamento esperado
-
-| Comando | Função chamada | Navegação |
-|---------|---------------|-----------|
-| "mostre o Rick Sanchez" | `show_character(name="Rick Sanchez")` | → Detalhes do Rick (id=1) |
-| "quero ver todas as Beths" | `search_characters(query="Beth")` | → Home filtrado por "Beth" |
-| "abre o Morty" | `show_character(name="Morty Smith")` | → Detalhes do Morty (id=2) |
-| "quem é o Evil Morty?" | nenhuma | Só resposta em texto |
-| "lista personagens robôs" | `search_characters(query="Robot")` | → Home filtrado por "Robot" |
-| "qual episódio tem mais personagens?" | nenhuma | Só resposta em texto |
