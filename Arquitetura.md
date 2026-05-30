@@ -2,15 +2,38 @@
 
 ## Visão dos módulos
 
-```
-:app
-├── :core:designsystem       ← tokens, componentes, tema
-├── :core:navigation         ← NavDestination
-├── :core:network            ← Retrofit singleton, OkHttp
-├── :core:playground         ← preview isolado do design system
-├── :feature:home            ← lista de personagens
-├── :feature:character_details ← detalhes + episódios
-└── :feature:chat            ← chat agêntico com Gemini
+```mermaid
+graph TD
+    APP(":app")
+
+    subgraph core ["core"]
+        DS(":core:designsystem")
+        NAV(":core:navigation")
+        NET(":core:network")
+        PG(":core:playground")
+    end
+
+    subgraph features ["feature"]
+        HOME(":feature:home")
+        DETAILS(":feature:character_details")
+        CHAT(":feature:chat")
+    end
+
+    APP --> DS
+    APP --> NAV
+    APP --> NET
+    APP --> HOME
+    APP --> DETAILS
+    APP --> CHAT
+
+    HOME --> DS
+    HOME --> NET
+    DETAILS --> DS
+    DETAILS --> NET
+    CHAT --> DS
+    CHAT --> NET
+
+    PG --> DS
 ```
 
 Cada módulo `:feature:*` é uma biblioteca Android independente. O `:app` é o único que conhece todos os módulos e faz a composição via Koin e Navigation Compose.
@@ -19,26 +42,41 @@ Cada módulo `:feature:*` é uma biblioteca Android independente. O `:app` é o 
 
 Cada feature segue Clean Architecture com três camadas:
 
-```
-data/
-  datasource/     ← acesso à fonte de dados (API, SDK)
-  mapper/         ← converte data model → domain model
-  model/          ← data classes de rede/SDK
-  remote/         ← interfaces Retrofit (ApiService)
-  repository/     ← implementação do contrato de domínio
+```mermaid
+graph LR
+    subgraph presentation ["Presentation"]
+        V("Screen\n(Composable)")
+        VM("ViewModel\n(StateFlow)")
+        US("UiState\n(sealed class)")
+    end
 
-domain/
-  model/          ← entidades puras do negócio
-  repository/     ← interface (contrato)
-  usecase/        ← lógica de negócio (um caso de uso por classe)
+    subgraph domain ["Domain"]
+        UC("UseCase")
+        REPO_I("Repository\n(interface)")
+        DM("Domain Model")
+    end
 
-presentation/
-  mapper/         ← converte domain model → UI model
-  model/          ← data classes para a UI
-  state/          ← sealed class de estado da tela
-  view/           ← Composables (Screen)
-  viewmodel/      ← ViewModel com StateFlow/SharedFlow
+    subgraph data ["Data"]
+        REPO_IMPL("RepositoryImpl")
+        DS_I("DataSource\n(interface)")
+        DS_IMPL("DataSourceImpl\n(API / SDK)")
+        DM2("Data Model")
+    end
+
+    V --> VM
+    VM --> US
+    VM --> UC
+    UC --> REPO_I
+    UC --> DM
+    REPO_I --> REPO_IMPL
+    REPO_IMPL --> DS_I
+    DS_I --> DS_IMPL
+    DS_IMPL --> DM2
+    DM2 --> REPO_IMPL
+    REPO_IMPL --> DM
 ```
+
+A camada **domain** não conhece nada de Android ou de frameworks externos — só Kotlin puro. A camada **data** implementa os contratos definidos no domain. A camada **presentation** só depende do domain via use cases.
 
 ## Injeção de dependências (Koin)
 
