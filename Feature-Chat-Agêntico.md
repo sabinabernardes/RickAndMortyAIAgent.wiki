@@ -84,7 +84,7 @@ Se a pergunta for genérica — _"quem é o Evil Morty?"_ — o Gemini só respo
 
 ### Tela do chat
 
-| Chat vazio | Resposta só de texto |
+| Chat vazio e depois a pergunta | Resposta "Quem é o Evil Morty" |
 |:----------:|:--------------------:|
 | <img src="assets/chat_empty.png" width="240"> | <img src="assets/chat_text_response.png" width="240"> |
 
