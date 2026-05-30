@@ -95,6 +95,31 @@ As duas últimas linhas são a chave do comportamento agêntico — é assim que
 
 ---
 
+## Funções declaradas para o Gemini
+
+O app registra duas funções que o Gemini pode acionar. Cada função tem um nome e uma descrição — é essa descrição que o modelo lê para decidir quando chamá-la:
+
+| Função | Parâmetro | O que faz no app |
+|--------|-----------|-----------------|
+| `show_character` | `name` — nome do personagem | Abre a tela de detalhes daquele personagem |
+| `search_characters` | `query` — texto de busca | Abre o Home com a busca aplicada |
+
+### Como o Gemini decide qual chamar?
+
+- Se você pede para **ver** alguém específico → `show_character`
+- Se você pede para **listar ou buscar** personagens → `search_characters`
+- Se a pergunta não se encaixa em nenhuma → responde só com texto
+
+---
+
+## Por que a resposta não aparece palavra por palavra?
+
+Em chats com IA, é comum o texto aparecer sendo "digitado" em tempo real (streaming). Aqui isso não é possível porque as instruções de navegação chegam como resposta completa — não dá para navegar para uma tela antes de receber o nome do personagem.
+
+Por isso o app exibe o indicador "Rick está digitando..." enquanto aguarda, e a resposta aparece completa quando chega.
+
+---
+
 ## Para quem é dev: Function Calling
 
 O mecanismo por trás disso é o **Gemini Function Calling**. Ao criar o modelo, o app declara funções com nome e descrição. O Gemini usa essas descrições para decidir, a cada mensagem, se deve chamar alguma delas.
@@ -314,31 +339,3 @@ flowchart LR
 
 `SharedFlow` é usado — e não `StateFlow` — porque o evento de navegação é **one-shot**: deve ser consumido uma vez e não reemitido para novos coletores.
 
----
-
-## Funções declaradas para o Gemini
-
-| Função | Parâmetro | Tipo | Obrigatório | Efeito |
-|--------|-----------|------|-------------|--------|
-| `show_character` | `name` | String | Sim | Abre `CharacterDetailsScreen` do personagem |
-| `search_characters` | `query` | String | Sim | Abre `HomeScreen` com busca pré-aplicada |
-
-### Por que o Gemini sabe quando chamar cada função?
-
-A descrição de cada função é o que guia o modelo. O Gemini usa o texto da `description` para inferir a intenção:
-
-- `"Abre a tela de detalhes de um personagem... pelo nome"` → ativado quando o usuário quer **ver um personagem específico**
-- `"Abre a tela inicial com uma busca aplicada por nome"` → ativado quando o usuário quer **listar ou filtrar personagens**
-
-Perguntas genéricas ("quem é o Evil Morty?") não disparam nenhuma função — o Gemini responde só com texto.
-
----
-
-## Decisão: `generateContent` vs streaming
-
-| Abordagem | Prós | Contras |
-|-----------|------|---------|
-| `generateContent` (usada) | Compatível com Function Calling; resposta completa de uma vez | Sem streaming de texto |
-| `generateContentStream` | Streaming de texto em tempo real | Function calls não chegam em chunks — incompatível |
-
-Function calls fazem parte do corpo completo da resposta. Por isso usamos `generateContent()` (não streaming) para todas as mensagens enquanto tools estão ativas. O indicador `isAiTyping = true` cobre o tempo de espera visualmente.
