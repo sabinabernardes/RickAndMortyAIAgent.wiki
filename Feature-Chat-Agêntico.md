@@ -1,5 +1,67 @@
 # Feature: Chat Agêntico
 
+## Por que um agente? O problema que este estudo endereça
+
+A maioria das integrações de IA em apps mobile ainda segue o padrão **pergunta → resposta de texto**. O modelo responde, o usuário lê, e aí navega sozinho para encontrar o que foi mencionado. A IA não tem consciência do estado do app, não sabe o que está na tela, e não pode agir — é essencialmente uma interface de chatbot colada sobre um app existente.
+
+Esse padrão tem um teto baixo: por melhor que seja a resposta, o usuário ainda carrega o custo de interpretar e executar a ação. O valor real de um assistente conversacional está em **fechar esse gap** — transformar intenção em ação sem fricção intermediária.
+
+---
+
+## O que este projeto demonstra
+
+Este estudo implementa um **agente de navegação** dentro de um app Android real usando **Gemini Function Calling** — sem backend proprietário, sem servidor intermediário, sem Firebase. O modelo recebe uma mensagem em linguagem natural, decide se deve responder com texto, executar uma ação no app, ou fazer as duas coisas, e dispara navegação real na UI como resultado.
+
+```
+"mostre o personagem que mais aparece"
+    → Gemini interpreta a intenção
+    → App consulta a API de personagens
+    → Navega automaticamente para a tela de detalhes
+```
+
+Tudo dentro de um módulo Android com Clean Architecture, desacoplado, e com cobertura de testes.
+
+---
+
+## Como este padrão escala para outros domínios
+
+A arquitetura de Function Calling é **agnóstica de domínio**. O que muda entre projetos são as `FunctionDeclaration`s e as ações que elas disparam — o mecanismo de captura de intenção e resolução permanece o mesmo.
+
+| Domínio | Intenção do usuário | Ação do agente |
+|---------|---------------------|----------------|
+| E-commerce | "me mostra o tênis que eu tava vendo" | Abre PDP do produto |
+| Saúde | "agenda uma consulta para sexta" | Abre fluxo de agendamento com data pré-preenchida |
+| Finanças | "quanto gastei com alimentação esse mês?" | Navega para relatório com filtro aplicado |
+| Streaming | "continua o que eu tava assistindo" | Retoma reprodução do último conteúdo |
+
+O app deixa de ser uma coleção de telas navegáveis e passa a ser um **ambiente que o modelo consegue operar**.
+
+---
+
+## Trade-offs
+
+Nenhuma decisão arquitetural é gratuita. Adotar um agente com Function Calling traz ganhos reais, mas também impõe custos que precisam ser considerados antes de escalar.
+
+### Custo de API
+
+Cada mensagem com Function Calling consome mais tokens que uma resposta de texto simples: o payload inclui as declarações de todas as funções, o histórico de contexto, e a resolução da chamada. Em apps com alto volume de usuários simultâneos, isso representa **custo operacional relevante** — diferente de um chatbot puramente textual.
+
+Estratégias de mitigação: limitar o tamanho do histórico enviado ao modelo, usar um modelo menor para triagem de intenção antes de acionar o agente completo, ou aplicar rate limiting por usuário.
+
+### Segurança e controle de intenção
+
+O modelo decide quando invocar uma função com base no prompt e nas descrições declaradas. Isso cria uma superfície de ataque por **prompt injection**: um usuário malicioso pode tentar formular mensagens que forcem ações não intencionadas — navegar para recursos restritos, acionar funções com parâmetros arbitrários, ou contornar a persona.
+
+Neste projeto, as ações disponíveis são de leitura e navegação (baixo risco). Em casos com ações destrutivas ou sensíveis (deletar dados, fazer pagamentos, enviar mensagens), é obrigatório aplicar validação server-side e nunca confiar cegamente no output do modelo como input de ação.
+
+### Complexidade de manutenção
+
+Adicionar Function Calling aumenta o número de contratos implícitos no sistema: as descrições das funções precisam estar sincronizadas com as capacidades reais do app, os tipos de retorno precisam ser tratados em múltiplos pontos da cadeia (DataSource → Repository → ViewModel → Screen), e o comportamento do agente é não-determinístico por natureza — o modelo pode interpretar a mesma mensagem de formas diferentes em execuções distintas.
+
+Isso torna o **teste de comportamento agêntico mais complexo** do que testar lógica determinística. Os testes unitários cobrem os contratos; o comportamento real do modelo só é verificável com testes de integração e monitoramento em produção.
+
+---
+
 ## O que é isso, em linguagem simples
 
 Imagine que você está conversando com um assistente. Em um chat normal, você pergunta algo e ele te responde com texto — só isso. Ele fala, mas não faz nada.
