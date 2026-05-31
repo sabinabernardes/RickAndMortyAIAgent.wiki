@@ -48,6 +48,8 @@ Cada mensagem com Function Calling consome mais tokens que uma resposta de texto
 
 Estratégias de mitigação: limitar o tamanho do histórico enviado ao modelo, usar um modelo menor para triagem de intenção antes de acionar o agente completo, ou aplicar rate limiting por usuário.
 
+Durante o desenvolvimento, o limite do plano gratuito do Gemini API (requests por minuto e por dia) é atingido com facilidade em sessões de teste intensivo — especialmente com Function Calling, que dobra o número de chamadas para cada interação agêntica. Isso interrompe o ciclo de testes e exige controle manual de quota ou upgrades de plano para times que precisam de validação contínua.
+
 ### Segurança e controle de intenção
 
 O modelo decide quando invocar uma função com base no prompt e nas descrições declaradas. Isso cria uma superfície de ataque por **prompt injection**: um usuário malicioso pode tentar formular mensagens que forcem ações não intencionadas — navegar para recursos restritos, acionar funções com parâmetros arbitrários, ou contornar a persona.
