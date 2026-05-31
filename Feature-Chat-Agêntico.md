@@ -64,6 +64,18 @@ Na prática, isso cria uma decisão de design recorrente: **quando o agente falh
 
 Isso tem implicações diretas no roadmap: features que parecem simples de pedir em linguagem natural podem exigir implementação completa de novas telas e fluxos antes de poderem ser suportadas pelo agente. A IA não substitui a feature — ela é uma camada de intenção sobre features que já existem.
 
+### Agente single-turn versus loop ReAct
+
+A implementação atual resolve a intenção em uma única chamada ao modelo: mensagem → função → ação. Funciona bem para comandos diretos, mas quebra para intenções que exigem raciocínio encadeado.
+
+Um exemplo concreto: *"mostre o personagem que aparece no maior número de episódios"* — o modelo não tem como resolver isso em uma chamada. Precisaria buscar personagens, comparar contagens de episódios, e só então navegar para o resultado. O padrão ReAct (Reason + Act) resolve isso com um loop: chamada ao modelo → execução da tool → observação do resultado → nova chamada. Mas isso multiplica latência, custo e complexidade de estado. A escolha de single-turn é pragmática, e é um teto explícito no que o agente consegue fazer.
+
+### Execução cega — sem feedback loop
+
+Depois que o agente dispara a navegação, o modelo não recebe confirmação de que a ação funcionou. Se o personagem não foi encontrado na API, a tela não abre — mas o modelo já respondeu como se tivesse funcionado. Não há caminho de recuperação: o agente não sabe que falhou.
+
+Em agentes mais robustos, o resultado da tool é enviado de volta ao modelo como parte do contexto (*tool result*), permitindo que ele corrija a resposta ou tente uma alternativa. Aqui isso não acontece, o que cria falhas silenciosas do ponto de vista do modelo — o usuário vê o erro, mas o Rick continua respondendo como se tudo tivesse ocorrido bem.
+
 ### Complexidade de manutenção
 
 Adicionar Function Calling aumenta o número de contratos implícitos no sistema: as descrições das funções precisam estar sincronizadas com as capacidades reais do app, os tipos de retorno precisam ser tratados em múltiplos pontos da cadeia (DataSource → Repository → ViewModel → Screen), e o comportamento do agente é não-determinístico por natureza — o modelo pode interpretar a mesma mensagem de formas diferentes em execuções distintas.
