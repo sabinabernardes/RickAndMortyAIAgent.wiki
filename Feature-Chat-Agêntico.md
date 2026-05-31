@@ -54,6 +54,14 @@ O modelo decide quando invocar uma função com base no prompt e nas descriçõe
 
 Neste projeto, as ações disponíveis são de leitura e navegação (baixo risco). Em casos com ações destrutivas ou sensíveis (deletar dados, fazer pagamentos, enviar mensagens), é obrigatório aplicar validação server-side e nunca confiar cegamente no output do modelo como input de ação.
 
+### Comandos de navegação versus implementação da feature
+
+O agente navega para telas existentes e passa parâmetros — ele não implementa comportamento novo. Isso significa que o poder do agente é limitado pelo que o app já faz: se a tela de home não suporta filtro por nome via parâmetro de navegação, o comando `search_characters` não funciona, independentemente de o modelo interpretar a intenção corretamente.
+
+Na prática, isso cria uma decisão de design recorrente: **quando o agente falha em executar uma intenção, o problema está na IA ou na ausência da feature?** Um usuário que pede "mostre personagens do episódio 5" recebe uma resposta de fallback — mas não porque o modelo errou, e sim porque a tela de episódios não existe ainda.
+
+Isso tem implicações diretas no roadmap: features que parecem simples de pedir em linguagem natural podem exigir implementação completa de novas telas e fluxos antes de poderem ser suportadas pelo agente. A IA não substitui a feature — ela é uma camada de intenção sobre features que já existem.
+
 ### Complexidade de manutenção
 
 Adicionar Function Calling aumenta o número de contratos implícitos no sistema: as descrições das funções precisam estar sincronizadas com as capacidades reais do app, os tipos de retorno precisam ser tratados em múltiplos pontos da cadeia (DataSource → Repository → ViewModel → Screen), e o comportamento do agente é não-determinístico por natureza — o modelo pode interpretar a mesma mensagem de formas diferentes em execuções distintas.
