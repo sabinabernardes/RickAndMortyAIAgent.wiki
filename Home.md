@@ -8,6 +8,13 @@ App Android fan-made do universo de Rick and Morty com chat de IA agêntico inte
 - [Arquitetura](Arquitetura) — módulos, camadas e decisões de design
 - [Feature: Chat Agêntico](Feature-Chat-Agêntico) — como a IA navega o app com Gemini Function Calling
 
+**Mobile System Design:**
+- [Mobile System Design](Mobile-System-Design) — visão de sistema end-to-end, índice de features e modelagem
+- [Feature: Home](Feature-Home) — Paging 3, debounce de busca, grid, ChatPortalBar
+- [Feature: Character Details](Feature-Character-Details) — batch de episódios, estados aninhados
+- [Modelagem de API](Modelagem-de-API) — contratos de endpoint, request/response, Gemini SDK
+- [Modelagem de Dados](Modelagem-de-Dados) — fluxo DTO → Domain → UiModel, mappers
+
 **Módulos core:**
 - [Core: Design System](Core-Design-System) — tokens, componentes, animações e tema
 - [Core: Navigation](Core-Navigation) — rotas centralizadas e fluxo de navegação
