@@ -340,6 +340,115 @@ val analyticsModule = module {
 
 ---
 
+## Observabilidade em Funcionamento — SM-G780F (Android 13)
+
+Saída real do Logcat capturada durante uma sessão no Samsung Galaxy S20 FE. Cobre os três fluxos principais do app.
+
+### Como configurar o filtro no Android Studio
+
+No painel **Logcat**, use o filtro de expressão customizado:
+
+```
+tag:HomeViewModel|CharacterDetailsViewModel|ChatViewModel|Analytics|Performance
+```
+
+Ou via `adb` na linha de comando:
+
+```bash
+adb logcat -s HomeViewModel:D CharacterDetailsViewModel:D ChatViewModel:D Analytics:I Performance:I
+```
+
+---
+
+### Cenário 1 — Abertura da Home
+
+```
+D HomeViewModel: initialized
+D HomeViewModel: loading characters query=''
+I Performance: [PERF] home_screen_load: 24ms
+I HomeViewModel: home_screen_load: 24ms
+```
+
+| Linha | O que significa |
+|-------|----------------|
+| `initialized` | Koin instanciou o `HomeViewModel` e chamou o `init {}` |
+| `loading characters query=''` | Primeira chamada a `getCharacters()` com query vazia |
+| `[PERF] home_screen_load: 24ms` | Tempo do `init` até o primeiro `PagingData` ser emitido — **24ms** |
+| `home_screen_load: 24ms` | Log de confirmação do próprio ViewModel com a duração retornada pelo trace |
+
+---
+
+### Cenário 2 — Paginação
+
+```
+I Analytics: [EVENT] home_pagination_next_page
+I Analytics: [EVENT] home_pagination_next_page
+```
+
+Cada linha corresponde a um scroll até o fim da lista. O evento é disparado pela `HomeScreen` quando o `loadState.append` transita de `Loading` para `NotLoading` — ou seja, quando uma nova página foi efetivamente recebida da API.
+
+---
+
+### Cenário 3 — Click em personagem → Tela de Detalhes
+
+```
+I Analytics: [EVENT] home_character_clicked | character_id=27
+I Analytics: [EVENT] character_details_screen_opened | character_id=27
+D CharacterDetailsViewModel: loading character id=27
+I Performance: [PERF] character_details_load: 75ms
+I CharacterDetailsViewModel: character 27 loaded in 75ms
+I Performance: [PERF] episodes_fetch: 177ms
+I CharacterDetailsViewModel: episodes loaded count=2 in 177ms
+I Analytics: [EVENT] character_details_episodes_loaded | episode_count=2
+```
+
+| Linha | O que significa |
+|-------|----------------|
+| `home_character_clicked` | Click capturado na `HomeScreen` antes da navegação |
+| `character_details_screen_opened` | `CharacterDetailsViewModel` recebeu o `id` e emitiu o evento de abertura |
+| `loading character id=27` | Requisição à API iniciada |
+| `[PERF] character_details_load: 75ms` | Tempo de resposta da API de detalhes do personagem |
+| `[PERF] episodes_fetch: 177ms` | Tempo da requisição secundária de episódios (operação independente) |
+| `character_details_episodes_loaded \| episode_count=2` | Personagem 27 aparece em 2 episódios |
+
+Os dois traces (`character_details_load` e `episodes_fetch`) são **independentes** — o personagem é exibido assim que o primeiro termina; os episódios chegam depois sem bloquear a UI.
+
+---
+
+### Cenário 4 — Chat + Navegação Agentica
+
+```
+D ChatViewModel: checking model availability
+I ChatViewModel: model available
+I Analytics: [EVENT] chat_message_sent
+D ChatViewModel: sending message length=21
+I Performance: [PERF] chat_response_time: 2891ms
+I ChatViewModel: response received in 2891ms
+I Analytics: [EVENT] chat_agent_navigation | action=open_character
+I Analytics: [EVENT] character_details_screen_opened | character_id=1
+D CharacterDetailsViewModel: loading character id=1
+I Performance: [PERF] character_details_load: 79ms
+I CharacterDetailsViewModel: character 1 loaded in 79ms
+I Performance: [PERF] episodes_fetch: 123ms
+I CharacterDetailsViewModel: episodes loaded count=51 in 123ms
+I Analytics: [EVENT] character_details_episodes_loaded | episode_count=51
+```
+
+| Linha | O que significa |
+|-------|----------------|
+| `checking model availability` | `CheckModelAvailabilityUseCase` chamado no `init` do ViewModel |
+| `model available` | Gemini respondeu; estado muda para `Conversation` |
+| `chat_message_sent` | Evento disparado **antes** da chamada à API — captura a intenção do usuário |
+| `sending message length=21` | 21 caracteres enviados ao modelo |
+| `[PERF] chat_response_time: 2891ms` | Gemini levou **2,9 segundos** para responder |
+| `chat_agent_navigation \| action=open_character` | O modelo acionou a tool `show_character` — navegação agentica disparada |
+| `character_details_screen_opened \| character_id=1` | Rick Sanchez (id=1) aberto automaticamente pelo agente |
+| `episode_count=51` | Rick aparece em 51 episódios — confirmação que a cadeia toda funcionou |
+
+O fluxo de navegação agentica é visível no Logcat como uma sequência direta: `chat_agent_navigation` → `character_details_screen_opened` → dados carregados. Nenhuma ação manual do usuário entre esses eventos.
+
+---
+
 ## Decisões Arquiteturais
 
 | ADR | Decisão |
@@ -348,3 +457,5 @@ val analyticsModule = module {
 | [ADR-012](https://github.com/sabinabernardes/RickAndMorty/blob/master/.claude/adrs/ADR-012-interface-first-sem-deps-externas.md) | Interface-first sem dependências externas |
 | [ADR-013](https://github.com/sabinabernardes/RickAndMorty/blob/master/.claude/adrs/ADR-013-analytics-event-sealed-class.md) | `AnalyticsEvent` como sealed class por feature |
 | [ADR-014](https://github.com/sabinabernardes/RickAndMorty/blob/master/.claude/adrs/ADR-014-performance-tracking-systemclock.md) | Performance tracking com `SystemClock.elapsedRealtime()` |
+| [ADR-015](https://github.com/sabinabernardes/RickAndMorty/blob/master/.claude/adrs/ADR-015-viewmodel-como-camada-de-observabilidade-nas-features.md) | ViewModel como camada primária de integração nas features |
+| [ADR-016](https://github.com/sabinabernardes/RickAndMorty/blob/master/.claude/adrs/ADR-016-convencao-performance-traces-nas-features.md) | Convenção `feature_operação` para nomes de performance trace |
