@@ -24,6 +24,7 @@ App Android fan-made do universo de Rick and Morty com chat de IA agêntico inte
 - [Documentação de Engenharia](Documentação-de-Engenharia) — rules, specs (SDDs) e ADRs
 - [Testes de UI](Testes-de-UI) — Robolectric, createComposeRule e cobertura por módulo
 - [Acessibilidade WCAG 2.1 AA](Acessibilidade-WCAG-2.1-AA) — TalkBack, contraste, semântica e live regions
+- [CI/CD com Quality Gates](CI-CD-Quality-Gates) — Detekt, coverage gate, jobs paralelos e auto-merge
 
 ## Visão Geral
 
