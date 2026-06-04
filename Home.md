@@ -26,6 +26,7 @@ App Android fan-made do universo de Rick and Morty com chat de IA agêntico inte
 - [Acessibilidade WCAG 2.1 AA](Acessibilidade-WCAG-2.1-AA) — TalkBack, contraste, semântica e live regions
 - [CI/CD com Quality Gates](CI-CD-Quality-Gates) — Detekt, coverage gate, jobs paralelos e auto-merge
 - [Screenshot Testing com Roborazzi](Screenshot-Testing-Roborazzi) — goldens, record vs verify, dark mode, troubleshooting
+- [Análise de Complexidade Ciclomática](Analise-de-Complexidade-Ciclomatica) — como ler o complexityReport, thresholds, outliers do projeto e estratégias de refatoração
 
 ## Visão Geral
 
