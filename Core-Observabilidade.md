@@ -173,6 +173,10 @@ sealed class HomeEvent : AnalyticsEvent {
 | Chat | `chat_message_sent` | — | Usuário enviou uma mensagem |
 | Chat | `chat_model_unavailable` | — | Gemini não disponível no dispositivo |
 | Chat | `chat_agent_navigation` | `action` | IA acionou navegação agêntica |
+| Auth | `auth_login_attempt` | — | `onLoginClicked` chamado — antes da validação |
+| Auth | `auth_login_success` | — | Login concluído com sucesso |
+| Auth | `auth_login_failure` | — | Qualquer erro de validação ou credencial |
+| Auth | `auth_logout` | — | Logout solicitado |
 
 ### Interface `AnalyticsTracker`
 
@@ -283,7 +287,9 @@ val appModules = listOf(
     homeModule,
     characterDetailsModule,
     keysModule,
-    chatModule
+    chatModule,
+    securityModule,
+    authModule
 )
 ```
 

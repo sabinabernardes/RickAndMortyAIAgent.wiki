@@ -127,6 +127,29 @@ internal fun ModelUnavailableContent() { ... }
 | AI message | texto da resposta visível |
 | Send message | callback `onSendMessage` dispara com o texto correto |
 
+### `:feature:auth`
+
+Testa sub-composables diretamente (`LoginHeader`, `StudyBanner`, `LoginForm`) — sem ViewModel, pois são declarados `internal`:
+
+| Teste | Verificação |
+|-------|-------------|
+| `LoginHeader` rendered | "Rick & Morty AI" visível |
+| `LoginHeader` rendered | "Entre para continuar" visível |
+| `StudyBanner` rendered | label de autenticação simulada visível |
+| `StudyBanner` rendered | "email válido" e "8 caracteres" visíveis |
+| `LoginForm(Idle)` | campo Email visível |
+| `LoginForm(Idle)` | campo Senha visível |
+| `LoginForm(Idle)` | botão `login_button` habilitado |
+| `LoginForm(Loading)` | botão `login_button` **desabilitado** |
+| `LoginForm(Loading)` | snapshot golden (light) |
+| `LoginForm(Error)` | mensagem de erro visível |
+| `LoginForm(Error "...8 caracteres...")` | substring "8 caracteres" visível |
+| `LoginForm(Error)` | snapshot golden (light) |
+| `LoginForm(Idle)` dark | snapshot golden (dark) |
+| `StudyBanner` dark | snapshot golden (dark) |
+
+> **Nota:** estado `Loading` exibe `CircularProgressIndicator` (sem texto "Entrar"). O botão é identificado por `testTag("login_button")`, não por texto.
+
 ---
 
 ## Padrões e convenções
@@ -179,7 +202,8 @@ private fun fakeViewModel() = HomeViewModel(
 ./gradlew :core:designsystem:testDebugUnitTest \
           :feature:home:testDebugUnitTest \
           :feature:character_details:testDebugUnitTest \
-          :feature:chat:testDebugUnitTest
+          :feature:chat:testDebugUnitTest \
+          :feature:auth:testDebugUnitTest
 
 # Módulo individual
 ./gradlew :feature:home:testDebugUnitTest

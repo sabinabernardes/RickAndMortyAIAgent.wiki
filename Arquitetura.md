@@ -10,6 +10,9 @@ graph TD
         DS(":core:designsystem")
         NAV(":core:navigation")
         NET(":core:network")
+        LOG(":core:logging")
+        ANA(":core:analytics")
+        SEC(":core:security")
         PG(":core:playground")
     end
 
@@ -17,21 +20,24 @@ graph TD
         HOME(":feature:home")
         DETAILS(":feature:character_details")
         CHAT(":feature:chat")
+        AUTH(":feature:auth")
     end
 
     APP --> DS
     APP --> NAV
     APP --> NET
+    APP --> LOG
+    APP --> ANA
+    APP --> SEC
     APP --> HOME
     APP --> DETAILS
     APP --> CHAT
+    APP --> AUTH
 
-    HOME --> DS
-    HOME --> NET
-    DETAILS --> DS
-    DETAILS --> NET
-    CHAT --> DS
-    CHAT --> NET
+    HOME --> DS & NET & LOG & ANA & NAV
+    DETAILS --> DS & NET & LOG & ANA & NAV
+    CHAT --> DS & LOG & ANA & NAV
+    AUTH --> DS & SEC & LOG & ANA & NAV
 
     PG --> DS
 ```
@@ -85,10 +91,14 @@ Os módulos Koin são declarados em `:app` e em cada feature com `di/`:
 | Módulo Koin | Onde está | O que registra |
 |-------------|-----------|----------------|
 | `networkModule` | `:app` | `Retrofit` singleton, `RickAndMortyApiService` |
-| `homeModule` | `:app` | datasource, repository, use case, mapper, ViewModel do Home |
+| `loggingModule` | `:core:logging` | `AppLogger` singleton |
+| `analyticsModule` | `:core:analytics` | `AnalyticsTracker`, `PerformanceTracker` |
+| `securityModule` | `:core:security` | `SecureStorage` singleton (EncryptedSharedPreferences) |
 | `keysModule` | `:app` | `geminiApiKey` como named qualifier |
-| `characterDetailsModule` | `:feature:character_details` | datasources, repositories, use cases, ViewModels de detalhes |
-| `chatModule` | `:feature:chat` | `GenerativeModel`, `CharacterSearchApiService`, datasource, repository, use cases, ViewModel do chat |
+| `homeModule` | `:feature:home` | datasource, repository, use case, mapper, ViewModel |
+| `characterDetailsModule` | `:feature:character_details` | datasources, repositories, use cases, ViewModels |
+| `chatModule` | `:feature:chat` | `GenerativeModel`, datasource, repository, use cases, ViewModel |
+| `authModule` | `:feature:auth` | `AuthRepository`, `LoginUseCase`, `LoginViewModel` |
 
 ## Navegação
 
@@ -96,9 +106,12 @@ Declarada em `MainActivity` com Navigation Compose. As rotas ficam centralizadas
 
 | Destino | Rota | Parâmetro |
 |---------|------|-----------|
+| Login | `login` | — |
 | Home | `home?query={query}` | `query: String` (opcional, default `""`) |
 | Chat | `chat` | — |
 | Detail | `detail/{itemId}` | `itemId: Int` |
+
+**Fluxo:** `Login → Home` usa `popUpTo(Login) { inclusive = true }` — o botão Voltar em Home não retorna ao Login.
 
 ## Design System
 
