@@ -25,6 +25,7 @@ App Android fan-made do universo de Rick and Morty com chat de IA agêntico inte
 - [Testes de UI](Testes-de-UI) — Robolectric, createComposeRule e cobertura por módulo
 - [Acessibilidade WCAG 2.1 AA](Acessibilidade-WCAG-2.1-AA) — TalkBack, contraste, semântica e live regions
 - [CI/CD com Quality Gates](CI-CD-Quality-Gates) — Detekt, coverage gate, jobs paralelos e auto-merge
+- [Screenshot Testing com Roborazzi](Screenshot-Testing-Roborazzi) — goldens, record vs verify, dark mode, troubleshooting
 
 ## Visão Geral
 
@@ -54,4 +55,4 @@ O app suporta tema claro e escuro, seguindo automaticamente a configuração do 
 - **IA:** Gemini 2.5 Flash (Google AI SDK `0.9.0`)
 - **Paginação:** Paging 3
 - **Imagens:** Coil
-- **Testes:** JUnit 4 + MockK + Turbine + Coroutines Test
+- **Testes:** JUnit 4 + MockK + Turbine + Coroutines Test + Roborazzi (screenshot)
