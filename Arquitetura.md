@@ -3,43 +3,40 @@
 ## Visão dos módulos
 
 ```mermaid
-graph TD
+graph LR
     APP(":app")
 
-    subgraph core ["core"]
-        DS(":core:designsystem")
-        NAV(":core:navigation")
-        NET(":core:network")
-        LOG(":core:logging")
-        ANA(":core:analytics")
-        SEC(":core:security")
-        PG(":core:playground")
-    end
-
-    subgraph features ["feature"]
+    subgraph F ["Features"]
+        direction TB
         HOME(":feature:home")
         DETAILS(":feature:character_details")
         CHAT(":feature:chat")
         AUTH(":feature:auth")
     end
 
-    APP --> DS
-    APP --> NAV
-    APP --> NET
-    APP --> LOG
-    APP --> ANA
-    APP --> SEC
-    APP --> HOME
-    APP --> DETAILS
-    APP --> CHAT
-    APP --> AUTH
+    subgraph C1 ["UI & Navegação"]
+        direction TB
+        DS(":core:designsystem")
+        NAV(":core:navigation")
+    end
 
-    HOME --> DS & NET & LOG & ANA & NAV
-    DETAILS --> DS & NET & LOG & ANA & NAV
-    CHAT --> DS & LOG & ANA & NAV
-    AUTH --> DS & SEC & LOG & ANA & NAV
+    subgraph C2 ["Observabilidade"]
+        direction TB
+        LOG(":core:logging")
+        ANA(":core:analytics")
+    end
 
-    PG --> DS
+    subgraph C3 ["Rede & Segurança"]
+        direction TB
+        NET(":core:network")
+        SEC(":core:security")
+    end
+
+    APP --> HOME & DETAILS & CHAT & AUTH
+    HOME & DETAILS & CHAT & AUTH --> DS & NAV
+    HOME & DETAILS & CHAT & AUTH --> LOG & ANA
+    HOME & DETAILS --> NET
+    AUTH --> SEC
 ```
 
 Cada módulo `:feature:*` é uma biblioteca Android independente. O `:app` é o único que conhece todos os módulos e faz a composição via Koin e Navigation Compose.
