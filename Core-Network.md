@@ -119,25 +119,134 @@ Fórmula do backoff: `initialDelay × 2^tentativa` → 1s, 2s, 4s.
 
 ---
 
-## `NetworkResult`
+## `NetworkResult` — Response Monad
 
-Sealed class que padroniza os possíveis estados de uma operação de rede:
+Sealed class que padroniza os possíveis estados de uma operação de rede. O padrão seguido é o **Response Monad**: cada chamada de rede retorna um tipo que representa de forma explícita todos os desfechos possíveis — sucesso, erro de negócio, erro de infraestrutura — sem que o chamador precise tratar exceções.
 
 ```mermaid
 stateDiagram-v2
     [*] --> Loading : requisição iniciada
-    Loading --> Success : dados recebidos
-    Loading --> Error : exceção / falha de rede
-    Loading --> Empty : resposta vazia (lista vazia)
+    Loading --> Success : 2xx com body
+    Loading --> Empty : 2xx sem body (null)
+    Loading --> BusinessError : 4xx com body
     Loading --> Unauthorized : HTTP 401
+    Loading --> NetworkError : 5xx / timeout / IOException
 ```
 
-| Estado | Quando ocorre |
-|--------|---------------|
-| `Loading` | Requisição em andamento |
-| `Success<T>` | Dados recebidos com sucesso, carrega o dado tipado |
-| `Error` | Exceção lançada (rede, timeout, parse) |
-| `Empty` | Requisição bem-sucedida mas sem dados |
-| `Unauthorized` | Token inválido ou sessão expirada (HTTP 401) |
+| Estado | Quando ocorre | Carrega |
+|--------|---------------|---------|
+| `Loading` | Requisição em andamento (gerenciado pelo ViewModel) | — |
+| `Success<T>` | 2xx com body não-nulo | `ResponseEnvelope<T>` com `data` e `headers` |
+| `Empty` | 2xx com body nulo | — |
+| `BusinessError` | 4xx com body (ex: 404, 409, 422) | `code: Int`, `message: String` |
+| `NetworkError` | 5xx, timeout, `IOException` | `exception: Throwable` |
+| `Unauthorized` | HTTP 401 | — |
 
-Usar uma sealed class em vez de tratar exceções diretamente nas features permite que cada tela reaja a cada estado de forma explícita, sem `try/catch` espalhados pelo código.
+---
+
+## Por que separar `BusinessError` de `NetworkError`?
+
+Antes dessa separação, qualquer falha HTTP caía no mesmo `Error(exception: Throwable)`. Isso forçava cada feature a inspecionar o código HTTP dentro da UI:
+
+```kotlin
+// Antes — lógica de protocolo HTTP vazando para o ViewModel
+is NetworkResult.Error -> {
+    val code = (result.exception as? HttpException)?.code()
+    if (code == 404) { ... } else { ... }
+}
+```
+
+Com a separação explícita, cada camada faz só o que é sua responsabilidade:
+
+```kotlin
+// Depois — a sealed class carrega a semântica
+is NetworkResult.BusinessError -> {
+    // erro previsto, tratável — mostrar mensagem ao usuário
+    _uiState.value = UiState.Error("Erro ${result.code}: ${result.message}")
+}
+is NetworkResult.NetworkError -> {
+    // erro imprevisível — fallback genérico, talvez retry
+    _uiState.value = UiState.Error("Sem conexão")
+}
+```
+
+| Tipo de erro | Quem deve tratar | Como |
+|---|---|---|
+| `BusinessError` (4xx) | Cada feature, de forma específica | Exibir mensagem de negócio |
+| `NetworkError` (5xx, IO) | Tratamento genérico | "Sem conexão", retry |
+| `Unauthorized` (401) | Camada de navegação | Logout global |
+
+---
+
+## `ResponseEnvelope<T>` — headers junto com o dado
+
+O Retrofit, por padrão, descarta o envelope HTTP e entrega apenas o body (`T`). Isso significa que informações importantes dos headers de resposta — `X-Request-Id` para rastreamento, `X-RateLimit-Remaining` para backoff, `Retry-After` para espera — chegam ao repositório e são descartadas silenciosamente.
+
+`ResponseEnvelope<T>` resolve isso: `Success` carrega os dois juntos.
+
+```kotlin
+data class ResponseEnvelope<T>(
+    val data: T,
+    val headers: okhttp3.Headers
+)
+```
+
+Acesso no ViewModel:
+
+```kotlin
+is NetworkResult.Success -> {
+    val character = result.data              // acesso direto ao dado
+    val traceId = result.envelope.headers["X-Request-Id"]  // header disponível quando necessário
+}
+```
+
+A propriedade `result.data` funciona via extension property — compatibilidade total com code existente, sem necessidade de migração forçada.
+
+---
+
+## `safeApiCall` — a borda da camada de dados
+
+`safeApiCall` é o único lugar do app que contém `try/catch`. Ele envolve qualquer chamada Retrofit e converte o resultado em `NetworkResult<T>`:
+
+```kotlin
+// Repositório — único ponto de uso de safeApiCall
+override suspend fun getCharacterDetails(id: Int): NetworkResult<CharacterDetailsDomain> =
+    safeApiCall { dataSource.getCharacterDetails(id) }
+        .mapSuccess { CharacterDetailsMapper.toDomain(it) }
+```
+
+**Regra:** `safeApiCall` fica exclusivamente nos repositórios. DataSources e UseCases nunca tratam exceções — eles apenas lançam ou propagam.
+
+### `mapSuccess` — transformação sem quebrar o envelope
+
+Ao converter DTO → Domain, precisamos transformar o dado sem perder os headers. `mapSuccess` faz isso:
+
+```kotlin
+fun <T, R> NetworkResult<T>.mapSuccess(transform: (T) -> R): NetworkResult<R>
+```
+
+Se o resultado for `Success`, aplica `transform` e preserva os headers. Qualquer outro estado passa direto sem modificação.
+
+---
+
+## Fluxo completo de uma requisição
+
+```mermaid
+sequenceDiagram
+    participant VM as ViewModel
+    participant UC as UseCase
+    participant Repo as Repository
+    participant DS as DataSource
+    participant API as Retrofit API
+
+    VM->>UC: invoke(id)
+    UC->>Repo: getCharacterDetails(id)
+    Repo->>DS: getCharacterDetails(id)
+    DS->>API: GET /character/{id} → Response<T>
+    API-->>DS: Response(200, body, headers)
+    DS-->>Repo: Response<CharacterDetailsData>
+    Note over Repo: safeApiCall + mapSuccess
+    Repo-->>UC: NetworkResult.Success(envelope)
+    UC-->>VM: NetworkResult.Success(envelope)
+    Note over VM: when(result) { is Success, BusinessError, NetworkError, Unauthorized }
+```
