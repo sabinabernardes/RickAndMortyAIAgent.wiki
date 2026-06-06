@@ -9,10 +9,11 @@ O pipeline de CI do projeto roda no GitHub Actions em cada PR e push para `maste
 | Dimensão | Situação atual |
 |---|---|
 | Análise estática Kotlin | Detekt 1.23.7 + Android Lint |
+| Anotações inline no PR | Reviewdog (achados do Detekt direto no diff) |
 | Cobertura | Gate obrigatório ≥ 60% (instruction coverage) |
-| Estrutura de jobs | 4 jobs paralelos |
-| Visibilidade de cobertura | Comentário automático no PR |
-| Badge no README | [![Android CI](https://github.com/sabinabernardes/RickAndMorty/actions/workflows/android-ci.yml/badge.svg)](https://github.com/sabinabernardes/RickAndMorty/actions/workflows/android-ci.yml) |
+| Visibilidade de cobertura | Codecov (dashboard + comentário no PR com diff de cobertura) |
+| Estrutura de jobs | 3 jobs paralelos |
+| Badge no README | [![Android CI](https://github.com/sabinabernardes/RickAndMorty/actions/workflows/android-ci.yml/badge.svg)](https://github.com/sabinabernardes/RickAndMorty/actions/workflows/android-ci.yml) [![codecov](https://codecov.io/gh/sabinabernardes/RickAndMortyAIAgent/graph/badge.svg)](https://codecov.io/gh/sabinabernardes/RickAndMortyAIAgent) |
 
 ---
 
@@ -22,44 +23,50 @@ O pipeline de CI do projeto roda no GitHub Actions em cada PR e push para `maste
 Trigger: pull_request → master
          push → master
 
-┌─────────────────────────────┐   ┌──────────────────────────────────┐
-│     static-analysis         │   │             test                 │
-│                             │   │                                  │
-│  ./gradlew detekt           │   │  ./gradlew testDebugUnitTest     │
-│  ./gradlew lint             │   │  ./gradlew jacocoTestReport      │
-│                             │   │  ./gradlew jacocoFullReport      │
-│  Upload:                    │   │                                  │
-│  - detekt-results/          │   │  Upload:                         │
-│  - lint-results/            │   │  - test-results/                 │
-│                             │   │  - jacoco-xml/                   │
-└──────────────┬──────────────┘   └──────────────────┬─────────────┘
-               │                                      │
-               │                  ┌───────────────────▼─────────────┐
-               │                  │         coverage-gate            │
-               │                  │                                  │
-               │                  │  madrapps/jacoco-report@v1.6.0  │
-               │                  │  min-coverage-overall: 60        │
-               │                  │  min-coverage-changed-files: 60  │
-               │                  │                                  │
-               │                  │  → Comenta no PR                 │
-               │                  │  → Falha se < 60%                │
-               │                  └──────────────────┬──────────────┘
-               │                                      │
-               └───────────────────┬──────────────────┘
-                                   ▼
-                    ┌──────────────────────────────┐
-                    │          auto-merge           │
-                    │  (só em pull_request)         │
-                    │                               │
-                    │  gh pr merge --auto --squash  │
-                    └──────────────────────────────┘
+┌──────────────────────────────────┐   ┌──────────────────────────────────┐
+│        static-analysis           │   │              test                │
+│                                  │   │                                  │
+│  ./gradlew detekt                │   │  ./gradlew testDebugUnitTest     │
+│  Reviewdog → anotações no PR     │   │  ./gradlew jacocoTestReport      │
+│  ./gradlew lint                  │   │  ./gradlew jacocoFullReport      │
+│                                  │   │  Codecov → dashboard + PR comment│
+│  Upload:                         │   │                                  │
+│  - detekt-results/               │   │  Upload:                         │
+│  - lint-results/                 │   │  - test-results/                 │
+│                                  │   │  - jacoco-xml/                   │
+└──────────────────┬───────────────┘   └──────────────────┬───────────────┘
+                   │                                       │
+                   │                   ┌───────────────────▼──────────────┐
+                   │                   │          coverage-gate            │
+                   │                   │                                   │
+                   │                   │  madrapps/jacoco-report@v1.6.1   │
+                   │                   │  min-coverage-overall: 60         │
+                   │                   │  min-coverage-changed-files: 60   │
+                   │                   │                                   │
+                   │                   │  → Comenta no PR                  │
+                   │                   │  → Falha se < 60%                 │
+                   │                   └──────────────────┬────────────────┘
+                   │                                      │
+                   └──────────────────┬───────────────────┘
+                                      ▼
+                       (PR aprovado + CI verde → merge manual)
 ```
 
-`static-analysis` e `test` rodam em paralelo — não têm dependência entre si. `coverage-gate` depende de `test` (precisa do XML JaCoCo). `auto-merge` só é habilitado quando **ambos** `static-analysis` e `coverage-gate` passam.
+`static-analysis` e `test` rodam em paralelo. `coverage-gate` depende de `test` (precisa do XML JaCoCo).
 
 ---
 
 ## Ferramentas
+
+### Reviewdog + Detekt
+
+O Reviewdog consome o XML gerado pelo Detekt e posta os achados como **comentários inline no diff do PR** — só em linhas novas ou alteradas (`filter-mode=added`), sem poluir com issues antigas.
+
+- Não precisa de secret extra — usa o `GITHUB_TOKEN` automático do Actions
+- Saída XML habilitada em todos os módulos via `allprojects {}` no `build.gradle.kts` raiz
+- Só atua em PRs (não roda em pushes diretos no master)
+
+---
 
 ### Detekt
 
@@ -98,6 +105,16 @@ open app/build/reports/lint-results-debug.html
 
 ---
 
+### Codecov
+
+Plataforma de visualização de cobertura. Recebe o `jacocoFullReport.xml` após cada execução e disponibiliza:
+
+- **Dashboard**: cobertura linha a linha por arquivo, histórico e diff entre branches → [codecov.io/gh/sabinabernardes/RickAndMortyAIAgent](https://codecov.io/gh/sabinabernardes/RickAndMortyAIAgent)
+- **Comentário no PR**: aparece automaticamente com o percentual geral e o diff de cobertura dos arquivos alterados
+- **Secret necessário**: `CODECOV_TOKEN` em _Settings → Secrets → Actions_ (obtido em codecov.io → Settings → General)
+
+---
+
 ### JaCoCo + Coverage Gate
 
 JaCoCo instrumenta os testes e gera relatório de cobertura por linha e instrução. O `jacocoFullReport` agrega os 5 módulos cobertos em um único XML que alimenta o gate.
@@ -123,13 +140,13 @@ open build/reports/jacoco/full/html/index.html
 | Secret | Job | Motivo |
 |---|---|---|
 | `GEMINI_API_KEY` | `test` | Necessário para compilar `:feature:chat` (injetado via `BuildConfig`) |
-| `GITHUB_TOKEN` | `coverage-gate`, `auto-merge` | Criado automaticamente pelo GitHub Actions |
+| `CODECOV_TOKEN` | `test` | Upload do relatório JaCoCo para o Codecov |
+| `GITHUB_TOKEN` | `static-analysis`, `coverage-gate` | Criado automaticamente pelo GitHub Actions — usado pelo Reviewdog e pelo coverage gate |
 
 O job `static-analysis` **não precisa** de `GEMINI_API_KEY` — Detekt e Lint operam no código-fonte.
 
-**Configurar o secret:**
+**Configurar secrets:**
 `Settings → Secrets and variables → Actions → New repository secret`
-Nome: `GEMINI_API_KEY`
 
 ---
 
@@ -141,6 +158,8 @@ Nome: `GEMINI_API_KEY`
 | `lint-results` | `static-analysis` | Relatório HTML do Android Lint |
 | `test-results` | `test` | Relatório JUnit por módulo |
 | `jacoco-xml` | `test` | XML do `jacocoFullReport` (entrada para o coverage gate) |
+
+> O relatório HTML completo do JaCoCo está disponível sem download no [dashboard do Codecov](https://codecov.io/gh/sabinabernardes/RickAndMortyAIAgent).
 
 Artefatos ficam disponíveis por 7 dias no GitHub Actions.
 
