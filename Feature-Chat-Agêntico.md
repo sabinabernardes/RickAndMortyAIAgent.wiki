@@ -263,6 +263,9 @@ Em chats com IA, é comum o texto aparecer sendo "digitado" em tempo real (strea
 Por isso o app exibe o indicador "Rick está digitando..." enquanto aguarda, e a resposta aparece completa quando chega.
 
 ---
+## Gráficos de consumo dos tokens da api 
+<img width="1049" height="363" alt="Screenshot 2026-06-08 at 13 28 23" src="https://github.com/user-attachments/assets/92d389c2-ccd1-41f9-ae30-5fbe213bbefd" />
+
 
 ## Para quem é dev: Function Calling
 
